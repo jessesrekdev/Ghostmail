@@ -1,0 +1,41 @@
+﻿<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Soft envelope shadow -->
+    <path
+        android:fillColor="#15000000"
+        android:pathData="M26,38 L82,38 C86,38 88,40 88,44 L88,72 C88,76 86,78 82,78 L26,78 C22,78 20,76 20,72 L20,44 C20,40 22,38 26,38 Z" />
+
+    <!-- Left Blue Column -->
+    <path
+        android:fillColor="#4285F4"
+        android:pathData="M24,42 C24,39.8 25.8,38 28,38 L38,38 L38,74 L28,74 C25.8,74 24,72.2 24,70 Z" />
+
+    <!-- Right Green Column -->
+    <path
+        android:fillColor="#34A853"
+        android:pathData="M70,38 L80,38 C82.2,38 84,39.8 84,42 L84,70 C84,72.2 82.2,74 80,74 L70,74 Z" />
+
+    <!-- Yellow Top Corner Fold -->
+    <path
+        android:fillColor="#FBBC04"
+        android:pathData="M38,38 L54,50 L54,42 L46,38 Z" />
+
+    <!-- Central & Top Red Fold / Envelope Chevron -->
+    <path
+        android:fillColor="#EA4335"
+        android:pathData="M38,38 L54,50 L70,38 L80,38 C82.2,38 84,39.8 84,42 L84,46 L54,68.5 L24,46 L24,42 C24,39.8 25.8,38 28,38 Z" />
+
+    <!-- Darker Red Fold Shadow for realism -->
+    <path
+        android:fillColor="#C5221F"
+        android:pathData="M70,38 L84,46 L70,56 Z" />
+
+    <!-- Inner 'U' Monogram for GhostMail in clean white -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M50,56 L50,62 C50,64.2 51.8,66 54,66 C56.2,66 58,64.2 58,62 L58,56 L61,56 L61,62 C61,65.9 57.9,69 54,69 C50.1,69 47,65.9 47,62 L47,56 Z" />
+</vector>
