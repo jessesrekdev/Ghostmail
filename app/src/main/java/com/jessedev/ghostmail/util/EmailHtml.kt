@@ -11,6 +11,9 @@ object EmailHtml {
     fun isWebLink(url: String): Boolean = url.startsWith("https://", true) || url.startsWith("http://", true)
     fun containsImages(html: String): Boolean = Jsoup.parse(html).select("img[src]").any { it.attr("src").startsWith("https://", true) }
 
+    fun links(html: String): List<String> = Jsoup.parse(html).select("a[href]")
+        .map { it.attr("href").trim() }.filter(::isWebLink).distinct()
+
     fun render(html: String, showRemoteImages: Boolean): String {
         val original = Jsoup.parse(html)
         val safe = Safelist.relaxed()
@@ -41,12 +44,17 @@ object EmailHtml {
         document.head().appendElement("meta").attr("name", "referrer").attr("content", "no-referrer")
         document.head().appendElement("style").appendText("")
         document.head().select("style").first()?.appendChild(org.jsoup.nodes.DataNode("""
-            html { background:#fff; color:#222; }
+            html { background:#140F2E; color:#fff; }
             body { margin:0; padding:0; font:15px/1.55 Arial,sans-serif; overflow-wrap:anywhere; }
             pre { white-space:pre-wrap; overflow-wrap:anywhere; font:inherit; }
             img { max-width:100% !important; height:auto; }
-            table { max-width:100%; } a { color:#6541bd; }
+            table { max-width:100%; } a { color:#A56EFF; }
         """.trimIndent()))
+        // Explicit sender backgrounds retain a conventional readable foreground.
+        if (original.select("[bgcolor], [style]").any { it.hasAttr("bgcolor") || Regex("(?i)background(?:-color)?\\s*:").containsMatchIn(it.attr("style")) } ||
+            original.select("style").any { Regex("(?i)background(?:-color)?\\s*:").containsMatchIn(it.data()) }) {
+            document.head().appendElement("style").appendChild(org.jsoup.nodes.DataNode("html { background:#fff; color:#222; } a { color:#6541bd; }"))
+        }
         // Keep embedded sender styles. The policy blocks scripts, external styles/fonts and other active resources.
         original.select("style").forEach { source ->
             val css = source.data().replace(Regex("(?i)</style"), "").take(100_000)
