@@ -125,7 +125,8 @@ class MainActivity : ComponentActivity() {
                 ) {
                     GhostMailApp(
                         viewModel = viewModel,
-                        initialMessageId = notificationMessageId
+                        initialMessageId = notificationMessageId,
+                        onExit = { finish() }
                     )
                 }
             }
@@ -145,7 +146,8 @@ enum class Screen {
 @Composable
 fun GhostMailApp(
     viewModel: MailViewModel,
-    initialMessageId: String? = null
+    initialMessageId: String? = null,
+    onExit: () -> Unit = {}
 ) {
     var currentScreen by remember { mutableStateOf(Screen.INBOX) }
     var detailReturn by remember { mutableStateOf(Screen.INBOX) }
@@ -176,8 +178,21 @@ fun GhostMailApp(
         }
     }
 
+    var showExitDialog by remember { mutableStateOf(false) }
+    if (showExitDialog) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { showExitDialog = false },
+            title = { Text("Exit Ghost Mail?", color = GhostTextPrimary) },
+            text = { Text("Are you sure you want to exit the app?", color = GhostTextSecondary) },
+            containerColor = GhostBgSurface,
+            shape = RoundedCornerShape(20.dp),
+            confirmButton = { androidx.compose.material3.Button(onClick = { showExitDialog = false; onExit() }, colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = GhostViolet)) { Text("Exit", color = GhostTextPrimary) } },
+            dismissButton = { androidx.compose.material3.TextButton(onClick = { showExitDialog = false }) { Text("Cancel", color = GhostVioletLight) } }
+        )
+    }
+
     // Intercept back button
-    BackHandler(enabled = currentScreen != Screen.INBOX || drawerState.isOpen) {
+    BackHandler(enabled = !showExitDialog) {
         if (drawerState.isOpen) {
             scope.launch { drawerState.close() }
         } else if (currentScreen == Screen.ABOUT) {
@@ -185,6 +200,8 @@ fun GhostMailApp(
         } else if (currentScreen == Screen.DETAIL) {
             viewModel.closeMessage()
             currentScreen = detailReturn
+        } else if (currentScreen == Screen.INBOX) {
+            showExitDialog = true
         } else {
             currentScreen = Screen.INBOX
         }
