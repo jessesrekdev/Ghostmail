@@ -1,5 +1,7 @@
 package com.jessedev.ghostmail
 
+import com.jessedev.ghostmail.ui.components.ghostFocus
+
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
@@ -17,8 +19,12 @@ import com.jessedev.ghostmail.util.NotificationHelper
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.platform.LocalConfiguration
+import android.content.res.Configuration
+import android.content.Intent
+import com.jessedev.ghostmail.ui.screens.AdaptiveMailScreen
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -82,6 +88,13 @@ class MainActivity : ComponentActivity() {
 
     private val viewModel: MailViewModel by viewModels()
     private var hasRequestedPermission = false
+    private var notificationMessageId by mutableStateOf<String?>(null)
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        notificationMessageId = intent.getStringExtra("MESSAGE_ID")
+    }
 
     private val requestNotificationPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { _ -> }
@@ -89,6 +102,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        notificationMessageId = intent?.getStringExtra("MESSAGE_ID")
 
         // Create notification channel immediately
         NotificationHelper.createNotificationChannel(this)
@@ -109,7 +123,7 @@ class MainActivity : ComponentActivity() {
                 ) {
                     GhostMailApp(
                         viewModel = viewModel,
-                        initialMessageId = intent?.getStringExtra("MESSAGE_ID")
+                        initialMessageId = notificationMessageId
                     )
                 }
             }
@@ -168,6 +182,11 @@ fun GhostMailApp(
         }
     }
 
+    val isTv = (LocalConfiguration.current.uiMode and Configuration.UI_MODE_TYPE_MASK) == Configuration.UI_MODE_TYPE_TELEVISION
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        if (isTv || maxWidth >= 840.dp) {
+            AdaptiveMailScreen(viewModel, currentScreen, { currentScreen = it }, isTv)
+        } else {
     ModalNavigationDrawer(
         drawerState = drawerState,
         drawerContent = {
@@ -183,11 +202,13 @@ fun GhostMailApp(
                         Screen.DETAIL -> "INBOX"
                     },
                     onNavigate = { route ->
-                        scope.launch { drawerState.close() }
-                        when (route) {
+                        scope.launch {
+                            drawerState.close()
+                            when (route) {
                             "INBOX" -> currentScreen = Screen.INBOX
                             "HISTORY" -> currentScreen = Screen.HISTORY
                             "SETTINGS" -> currentScreen = Screen.SETTINGS
+                            }
                         }
                     },
                     onClose = {
@@ -200,11 +221,7 @@ fun GhostMailApp(
         AnimatedContent(
             targetState = currentScreen,
             transitionSpec = {
-                if (targetState == Screen.INBOX) {
-                    (slideInHorizontally { -it } + fadeIn()) togetherWith (slideOutHorizontally { it } + fadeOut())
-                } else {
-                    (slideInHorizontally { it } + fadeIn()) togetherWith (slideOutHorizontally { -it } + fadeOut())
-                }
+                fadeIn(tween(180)) togetherWith fadeOut(tween(120))
             },
             label = "screenTransition"
         ) { screen ->
@@ -266,6 +283,8 @@ fun GhostMailApp(
                     )
                 }
             }
+        }
+    }
         }
     }
 }

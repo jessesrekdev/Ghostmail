@@ -56,13 +56,15 @@ object NotificationHelper {
         val contentText = message.subject.ifEmpty { message.excerpt }
 
         val largeIcon = try {
-            BitmapFactory.decodeResource(context.resources, R.drawable.ghost_mascot)
+            BitmapFactory.decodeResource(context.resources, R.mipmap.ic_launcher)
         } catch (_: Exception) {
             null
         }
 
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification_ghost)
+            .setColor(0xFF8A3FFC.toInt())
+            .setBadgeIconType(NotificationCompat.BADGE_ICON_SMALL)
             .apply {
                 if (largeIcon != null) {
                     setLargeIcon(largeIcon)

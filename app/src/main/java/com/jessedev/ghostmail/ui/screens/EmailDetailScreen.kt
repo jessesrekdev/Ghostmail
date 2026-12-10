@@ -1,5 +1,7 @@
 package com.jessedev.ghostmail.ui.screens
 
+import com.jessedev.ghostmail.ui.components.ghostFocus
+
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.Image
@@ -285,7 +287,7 @@ fun EmailDetailScreen(
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(12.dp))
                                     .background(GhostViolet)
-                                    .clickable { onCopyOtp(detail.extractedOtp) }
+                                    .ghostFocus().clickable { onCopyOtp(detail.extractedOtp) }
                                     .padding(horizontal = 14.dp, vertical = 8.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -346,7 +348,7 @@ fun EmailDetailScreen(
                                     .clip(RoundedCornerShape(12.dp))
                                     .background(GhostBgSurfaceVariant)
                                     .border(1.dp, GhostBorder, RoundedCornerShape(12.dp))
-                                    .clickable {
+                                    .ghostFocus().clickable {
                                         try {
                                             val intent = Intent(Intent.ACTION_VIEW, Uri.parse(link))
                                             context.startActivity(intent)

@@ -1,5 +1,7 @@
 package com.jessedev.ghostmail.ui.screens
 
+import com.jessedev.ghostmail.ui.components.ghostFocus
+
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.Image
@@ -141,7 +143,7 @@ fun DiagnosticsScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable { showProviderDialog = true }
+                        .ghostFocus().clickable { showProviderDialog = true }
                         .padding(16.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -402,7 +404,7 @@ fun DiagnosticsScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable { showAboutDialog = true }
+                        .ghostFocus().clickable { showAboutDialog = true }
                         .padding(16.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -443,7 +445,7 @@ fun DiagnosticsScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable {
+                        .ghostFocus().clickable {
                             try {
                                 val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/jesse_pro"))
                                 context.startActivity(intent)
@@ -480,7 +482,7 @@ fun DiagnosticsScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable {
+                        .ghostFocus().clickable {
                             try {
                                 val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://youtube.com/@itss_jessi_pro"))
                                 context.startActivity(intent)
@@ -563,7 +565,7 @@ fun DiagnosticsScreen(
                                     if (isSelected) Color(0xFF8A3FFC) else Color(0xFF2D1E5A),
                                     RoundedCornerShape(14.dp)
                                 )
-                                .clickable {
+                                .ghostFocus().clickable {
                                     viewModel.selectProvider(provider.id)
                                     showProviderDialog = false
                                 }
@@ -782,7 +784,7 @@ fun GhostAboutDialog(
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(10.dp))
                             .background(Color(0xFF1E1540))
-                            .clickable {
+                            .ghostFocus().clickable {
                                 try {
                                     val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/jesse_pro"))
                                     context.startActivity(intent)
@@ -816,7 +818,7 @@ fun GhostAboutDialog(
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(10.dp))
                             .background(Color(0xFF1E1540))
-                            .clickable {
+                            .ghostFocus().clickable {
                                 try {
                                     val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://youtube.com/@itss_jessi_pro"))
                                     context.startActivity(intent)

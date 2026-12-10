@@ -71,6 +71,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import com.jessedev.ghostmail.ui.components.ghostFocus
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -315,7 +316,7 @@ fun GhostEmailCard(
                 .clip(RoundedCornerShape(16.dp))
                 .background(Color(0xFF1A133B))
                 .border(1.dp, Color(0xFF38296B), RoundedCornerShape(16.dp))
-                .clickable {
+                .ghostFocus().clickable {
                     activeAddress?.address?.let {
                         onCopy(it)
                         copiedRecently = true
@@ -366,7 +367,7 @@ fun GhostEmailCard(
                             listOf(Color(0xFF6929C4), Color(0xFF8A3FFC))
                         )
                     )
-                    .clickable(onClick = onNewEmail)
+                    .ghostFocus().clickable(onClick = onNewEmail)
                     .padding(vertical = 12.dp),
                 contentAlignment = Alignment.Center
             ) {
@@ -385,7 +386,7 @@ fun GhostEmailCard(
                     .clip(RoundedCornerShape(14.dp))
                     .background(Color(0xFF181136))
                     .border(1.dp, Color(0xFF2B1F54), RoundedCornerShape(14.dp))
-                    .clickable(enabled = !isRefreshing, onClick = onRefresh)
+                    .ghostFocus().clickable(enabled = !isRefreshing, onClick = onRefresh)
                     .padding(vertical = 12.dp),
                 contentAlignment = Alignment.Center
             ) {
@@ -442,7 +443,7 @@ fun GhostCategoryTabs(
         // Inbox Tab
         Column(
             modifier = Modifier
-                .clickable { onTabSelected("INBOX") },
+                .ghostFocus().clickable { onTabSelected("INBOX") },
             horizontalAlignment = Alignment.Start
         ) {
             Row(
@@ -481,7 +482,7 @@ fun GhostCategoryTabs(
         // Expired Tab
         Column(
             modifier = Modifier
-                .clickable { onTabSelected("EXPIRED") },
+                .ghostFocus().clickable { onTabSelected("EXPIRED") },
             horizontalAlignment = Alignment.Start
         ) {
             Row(
@@ -533,58 +534,38 @@ fun extractSenderDomain(sender: String): String {
  * Uses fallback default avatar (ic_default_avatar) if no profile pic exists.
  */
 @Composable
-fun ServiceAvatar(
-    sender: String,
-    modifier: Modifier = Modifier
-) {
-    val lower = sender.lowercase(Locale.ROOT)
-    val avatarRes = when {
-        lower.contains("google") -> R.drawable.ic_avatar_google
-        lower.contains("discord") -> R.drawable.ic_avatar_discord
-        lower.contains("spotify") -> R.drawable.ic_avatar_spotify
+fun ServiceAvatar(sender: String, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val address = remember(sender) { com.jessedev.ghostmail.util.SenderAvatars.address(sender) }
+    val domain = remember(address) { address.substringAfter("@", "") }
+    val urls = remember(address) { com.jessedev.ghostmail.util.SenderAvatars.urls(address) }
+    var index by remember(address) { mutableStateOf(0) }
+    val brand = when (domain) {
+        "google.com" -> R.drawable.ic_avatar_google
+        "discord.com", "discordapp.com" -> R.drawable.ic_avatar_discord
+        "spotify.com" -> R.drawable.ic_avatar_spotify
         else -> null
     }
-
-    if (avatarRes != null) {
-        Image(
-            painter = painterResource(id = avatarRes),
-            contentDescription = sender,
-            modifier = modifier
-                .size(46.dp)
-                .clip(CircleShape)
-        )
-    } else {
-        val domain = remember(sender) { extractSenderDomain(sender) }
-        val avatarUrl = remember(domain) {
-            if (domain.isNotBlank()) "https://www.google.com/s2/favicons?domain=$domain&sz=128" else null
-        }
-
-        SubcomposeAsyncImage(
-            model = ImageRequest.Builder(LocalContext.current)
-                .data(avatarUrl)
-                .crossfade(true)
-                .build(),
-            contentDescription = sender,
-            modifier = modifier
-                .size(46.dp)
-                .clip(CircleShape)
-                .background(Color(0xFF201642)),
-            contentScale = ContentScale.Crop,
-            loading = {
-                Image(
-                    painter = painterResource(id = R.drawable.ic_default_avatar),
+    val label = sender.substringBefore("<").trim().trim('"').substringBefore("@")
+    val initial = label.firstOrNull { it.isLetterOrDigit() }?.uppercase() ?: "?"
+    Box(
+        modifier = modifier.size(46.dp).clip(CircleShape).background(Color(0xFF30204E)),
+        contentAlignment = Alignment.Center
+    ) {
+        if (brand != null) {
+            Image(painterResource(brand), null, Modifier.fillMaxSize())
+        } else {
+            Text(initial, color = GhostTextPrimary, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+            if (index < urls.size) {
+                coil.compose.AsyncImage(
+                    model = ImageRequest.Builder(context).data(urls[index]).size(128).crossfade(160).build(),
                     contentDescription = null,
-                    modifier = Modifier.fillMaxSize()
-                )
-            },
-            error = {
-                Image(
-                    painter = painterResource(id = R.drawable.ic_default_avatar),
-                    contentDescription = null,
-                    modifier = Modifier.fillMaxSize()
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop,
+                    onError = { index++ }
                 )
             }
-        )
+        }
     }
 }
 
@@ -611,7 +592,7 @@ fun GhostEmailItemCard(
             .clip(RoundedCornerShape(18.dp))
             .background(Color(0xFF130D2A))
             .border(1.dp, Color(0xFF231742), RoundedCornerShape(18.dp))
-            .clickable(onClick = onClick)
+            .ghostFocus().clickable(onClick = onClick)
             .padding(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -708,7 +689,7 @@ fun GhostExpiredInboxCard(
             .clip(RoundedCornerShape(18.dp))
             .background(Color(0xFF130D2A))
             .border(1.dp, Color(0xFF261A48), RoundedCornerShape(18.dp))
-            .clickable(onClick = onClick)
+            .ghostFocus().clickable(onClick = onClick)
             .padding(14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -830,7 +811,7 @@ fun GhostNavItem(
     Column(
         modifier = Modifier
             .clip(RoundedCornerShape(20.dp))
-            .clickable(onClick = onClick)
+            .ghostFocus().clickable(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
@@ -941,7 +922,7 @@ fun GhostDrawerContent(
                             listOf(Color(0xFF5D1CA8), Color(0xFF7B2CBF))
                         ) else Brush.horizontalGradient(listOf(Color.Transparent, Color.Transparent))
                     )
-                    .clickable { onNavigate("INBOX") }
+                    .ghostFocus().clickable { onNavigate("INBOX") }
                     .padding(horizontal = 16.dp, vertical = 13.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -1049,7 +1030,7 @@ fun GhostDrawerItem(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
-            .clickable(onClick = onClick)
+            .ghostFocus().clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -1217,7 +1198,7 @@ fun GhostProviderDialog(
                             .clip(RoundedCornerShape(12.dp))
                             .background(if (isCurrent) Color(0x338A3FFC) else Color(0xFF1E1644))
                             .border(1.dp, if (isCurrent) Color(0xFF8A3FFC) else Color(0xFF2E2258), RoundedCornerShape(12.dp))
-                            .clickable { onSelectProvider(provider.id) }
+                            .ghostFocus().clickable { onSelectProvider(provider.id) }
                             .padding(12.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
