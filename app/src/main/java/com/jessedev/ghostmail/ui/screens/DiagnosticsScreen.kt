@@ -95,7 +95,7 @@ fun DiagnosticsScreen(
             ) {
                 IconButton(
                     onClick = onBack,
-                    modifier = Modifier
+                    modifier = Modifier.ghostFocus()
                         .size(42.dp)
                         .clip(CircleShape)
                         .background(GhostBgSurfaceVariant)

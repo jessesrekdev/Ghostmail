@@ -82,7 +82,7 @@ fun EmailDetailScreen(
             ) {
                 IconButton(
                     onClick = onBack,
-                    modifier = Modifier
+                    modifier = Modifier.ghostFocus()
                         .size(42.dp)
                         .clip(CircleShape)
                         .background(GhostBgSurfaceVariant.copy(alpha = 0.7f))
@@ -127,7 +127,7 @@ fun EmailDetailScreen(
                 if (detail != null) {
                     IconButton(
                         onClick = { onToggleStar(detail.id) },
-                        modifier = Modifier
+                        modifier = Modifier.ghostFocus()
                             .size(42.dp)
                             .clip(CircleShape)
                             .background(GhostBgSurfaceVariant.copy(alpha = 0.7f))

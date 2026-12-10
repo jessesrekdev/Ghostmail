@@ -579,7 +579,8 @@ fun GhostEmailItemCard(
     message: EmailMessage,
     isStarred: Boolean,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    largeScreen: Boolean = false
 ) {
     val displayName = run {
         val clean = message.sender.split("<").first().trim().replace("\"", "")
@@ -593,11 +594,11 @@ fun GhostEmailItemCard(
             .background(Color(0xFF130D2A))
             .border(1.dp, Color(0xFF231742), RoundedCornerShape(18.dp))
             .ghostFocus().clickable(onClick = onClick)
-            .padding(12.dp),
+            .padding(if (largeScreen) 16.dp else 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         // Service Avatar
-        ServiceAvatar(sender = message.sender)
+        ServiceAvatar(sender = message.sender, modifier = if (largeScreen) Modifier.size(54.dp) else Modifier)
 
         Spacer(modifier = Modifier.width(13.dp))
 
@@ -612,7 +613,7 @@ fun GhostEmailItemCard(
             ) {
                 Text(
                     text = displayName,
-                    fontSize = 15.sp,
+                    fontSize = if (largeScreen) 19.sp else 15.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color.White,
                     modifier = Modifier.weight(1f)
@@ -620,7 +621,7 @@ fun GhostEmailItemCard(
 
                 Text(
                     text = formatDisplayTime(message.timestamp),
-                    fontSize = 12.sp,
+                    fontSize = if (largeScreen) 15.sp else 12.sp,
                     color = Color(0xFF8A82A8)
                 )
             }
@@ -634,7 +635,7 @@ fun GhostEmailItemCard(
             ) {
                 Text(
                     text = message.subject,
-                    fontSize = 13.sp,
+                    fontSize = if (largeScreen) 17.sp else 13.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = if (!message.isRead) Color.White else Color(0xFFDEDBF0),
                     maxLines = 1,
@@ -658,7 +659,7 @@ fun GhostEmailItemCard(
             // Line 3: Excerpt Snippet
             Text(
                 text = message.excerpt,
-                fontSize = 12.sp,
+                fontSize = if (largeScreen) 15.sp else 12.sp,
                 color = Color(0xFF7A7398),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis

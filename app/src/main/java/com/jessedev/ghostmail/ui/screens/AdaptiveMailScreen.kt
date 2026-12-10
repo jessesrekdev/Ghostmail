@@ -15,6 +15,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -38,6 +40,8 @@ fun AdaptiveMailScreen(viewModel: MailViewModel, screen: Screen, navigate: (Scre
     val loading by viewModel.isLoadingDetail.collectAsStateWithLifecycle()
     val status by viewModel.statusMessage.collectAsStateWithLifecycle()
     var filter by remember { mutableStateOf(false) }
+    val initialFocus = remember { FocusRequester() }
+    LaunchedEffect(isTv) { if (isTv) initialFocus.requestFocus() }
     val inset = if (isTv) 28.dp else 16.dp
     fun open(id: String) { viewModel.openMessage(id); navigate(Screen.DETAIL) }
     fun close() { viewModel.closeMessage(); navigate(Screen.INBOX) }
@@ -51,7 +55,7 @@ fun AdaptiveMailScreen(viewModel: MailViewModel, screen: Screen, navigate: (Scre
                 val selected = screen == target || (screen == Screen.DETAIL && target == Screen.INBOX)
                 Button(
                     onClick = { if (target != Screen.INBOX || screen == Screen.DETAIL) viewModel.closeMessage(); navigate(target) },
-                    modifier = Modifier.fillMaxWidth().heightIn(min = if (isTv) 54.dp else 48.dp).ghostFocus(),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = if (isTv) 54.dp else 48.dp).then(if (target == Screen.INBOX) Modifier.focusRequester(initialFocus) else Modifier).ghostFocus(),
                     colors = ButtonDefaults.buttonColors(containerColor = if (selected) GhostVioletDark else GhostBgSurfaceVariant, contentColor = GhostTextPrimary),
                     shape = RoundedCornerShape(14.dp)
                 ) { Text(title, fontSize = if (isTv) 17.sp else 15.sp) }
@@ -88,7 +92,7 @@ fun AdaptiveMailScreen(viewModel: MailViewModel, screen: Screen, navigate: (Scre
                                 }
                             }
                             items(visible, key = { it.id }) { message ->
-                                GhostEmailItemCard(message, message.id in starred, { open(message.id) })
+                                GhostEmailItemCard(message, message.id in starred, { open(message.id) }, largeScreen = isTv)
                             }
                         }
                         if (showReader) {
