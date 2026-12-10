@@ -582,10 +582,7 @@ fun GhostEmailItemCard(
     modifier: Modifier = Modifier,
     largeScreen: Boolean = false
 ) {
-    val displayName = run {
-        val clean = message.sender.split("<").first().trim().replace("\"", "")
-        clean.ifBlank { message.sender.substringBefore("@") }
-    }
+    val displayName = com.jessedev.ghostmail.util.SenderDisplay.name(message.sender)
 
     Row(
         modifier = modifier

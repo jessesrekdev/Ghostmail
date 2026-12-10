@@ -51,6 +51,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jessedev.ghostmail.R
+import com.jessedev.ghostmail.util.SenderDisplay
 import com.jessedev.ghostmail.data.model.EmailDetail
 import com.jessedev.ghostmail.ui.components.ServiceAvatar
 import com.jessedev.ghostmail.ui.theme.*
@@ -211,9 +212,11 @@ fun EmailDetailScreen(
                     Spacer(modifier = Modifier.width(12.dp))
 
                     Column(modifier = Modifier.weight(1f)) {
+                        val senderName = SenderDisplay.name(detail.sender)
+                        val senderEmail = SenderDisplay.email(detail.sender)
                         SelectionContainer {
                             Text(
-                                text = detail.sender,
+                                text = senderName,
                                 fontSize = 14.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = GhostTextPrimary,
@@ -221,7 +224,13 @@ fun EmailDetailScreen(
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
-                        Spacer(modifier = Modifier.height(2.dp))
+                        if (senderEmail.isNotBlank() && !senderEmail.equals(senderName, ignoreCase = true)) {
+                            Spacer(modifier = Modifier.height(3.dp))
+                            SelectionContainer {
+                                Text(senderEmail, fontSize = 13.sp, color = GhostTextSecondary)
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(4.dp))
                         Text(
                             text = dateStr,
                             fontSize = 12.sp,
@@ -229,21 +238,7 @@ fun EmailDetailScreen(
                         )
                     }
 
-                    // Inbox pill
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(GhostBgSurfaceVariant)
-                            .border(1.dp, GhostBorder, RoundedCornerShape(10.dp))
-                            .padding(horizontal = 12.dp, vertical = 5.dp)
-                    ) {
-                        Text(
-                            text = "Inbox",
-                            fontSize = 12.sp,
-                            color = GhostTextSecondary,
-                            fontWeight = FontWeight.Medium
-                        )
-                    }
+
                 }
 
                 Spacer(modifier = Modifier.height(20.dp))

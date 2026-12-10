@@ -53,7 +53,7 @@ object NotificationHelper {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val senderName = message.sender.split("<").first().trim().replace("\"", "").ifEmpty { "New Email Received" }
+        val senderName = SenderDisplay.name(message.sender)
         val otp = (message.otpCode ?: OtpExtractor.extract(message.subject, message.excerpt)).takeIf { it?.matches(Regex("[0-9]{4,8}")) == true }
         val title = if (otp != null) "Verification Code: $otp" else senderName
         val contentText = message.subject.ifEmpty { message.excerpt }
