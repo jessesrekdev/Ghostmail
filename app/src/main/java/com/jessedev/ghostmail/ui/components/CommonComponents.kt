@@ -946,6 +946,12 @@ fun GhostDrawerContent(
                 onClick = { onNavigate("HISTORY") }
             )
             GhostDrawerItem(
+                icon = Icons.Default.Star,
+                label = "Favorite Mails",
+                isSelected = currentScreen == "FAVORITES",
+                onClick = { onNavigate("FAVORITES") }
+            )
+            GhostDrawerItem(
                 icon = Icons.Default.Settings,
                 label = "Settings",
                 isSelected = currentScreen == "SETTINGS",

@@ -26,6 +26,7 @@ import android.content.res.Configuration
 import android.content.Intent
 import com.jessedev.ghostmail.ui.screens.AdaptiveMailScreen
 import com.jessedev.ghostmail.ui.screens.GhostAboutScreen
+import com.jessedev.ghostmail.ui.screens.FavoriteMailsScreen
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -137,7 +138,8 @@ enum class Screen {
     DETAIL,
     HISTORY,
     SETTINGS,
-    ABOUT
+    ABOUT,
+    FAVORITES
 }
 
 @Composable
@@ -146,6 +148,7 @@ fun GhostMailApp(
     initialMessageId: String? = null
 ) {
     var currentScreen by remember { mutableStateOf(Screen.INBOX) }
+    var detailReturn by remember { mutableStateOf(Screen.INBOX) }
     val selectedDetail by viewModel.selectedDetail.collectAsState()
     val isLoadingDetail by viewModel.isLoadingDetail.collectAsState()
     val toastMessage by viewModel.toastEvent.collectAsState()
@@ -155,6 +158,7 @@ fun GhostMailApp(
     // Handle initial notification intent
     LaunchedEffect(initialMessageId) {
         if (!initialMessageId.isNullOrEmpty()) {
+            detailReturn = Screen.INBOX
             viewModel.openMessage(initialMessageId)
             currentScreen = Screen.DETAIL
         }
@@ -180,7 +184,7 @@ fun GhostMailApp(
             currentScreen = Screen.SETTINGS
         } else if (currentScreen == Screen.DETAIL) {
             viewModel.closeMessage()
-            currentScreen = Screen.INBOX
+            currentScreen = detailReturn
         } else {
             currentScreen = Screen.INBOX
         }
@@ -189,7 +193,10 @@ fun GhostMailApp(
     val isTv = (LocalConfiguration.current.uiMode and Configuration.UI_MODE_TYPE_MASK) == Configuration.UI_MODE_TYPE_TELEVISION
     BoxWithConstraints(Modifier.fillMaxSize()) {
         if (isTv || maxWidth >= 840.dp) {
-            AdaptiveMailScreen(viewModel, currentScreen, { currentScreen = it }, isTv)
+            AdaptiveMailScreen(viewModel, currentScreen, { next ->
+                if (next == Screen.DETAIL && currentScreen != Screen.DETAIL) detailReturn = currentScreen
+                currentScreen = next
+            }, isTv, detailReturn)
         } else {
     ModalNavigationDrawer(
         drawerState = drawerState,
@@ -203,7 +210,8 @@ fun GhostMailApp(
                         Screen.INBOX -> "INBOX"
                         Screen.SETTINGS, Screen.ABOUT -> "SETTINGS"
                         Screen.HISTORY -> "HISTORY"
-                        Screen.DETAIL -> "INBOX"
+                        Screen.FAVORITES -> "FAVORITES"
+                        Screen.DETAIL -> if (detailReturn == Screen.FAVORITES) "FAVORITES" else "INBOX"
                     },
                     onNavigate = { route ->
                         scope.launch {
@@ -211,6 +219,7 @@ fun GhostMailApp(
                             when (route) {
                             "INBOX" -> currentScreen = Screen.INBOX
                             "HISTORY" -> currentScreen = Screen.HISTORY
+                            "FAVORITES" -> currentScreen = Screen.FAVORITES
                             "SETTINGS" -> currentScreen = Screen.SETTINGS
                             }
                         }
@@ -238,6 +247,7 @@ fun GhostMailApp(
                         },
                         onOpenDiagnostics = { currentScreen = Screen.SETTINGS },
                         onSelectMessage = { id ->
+                            detailReturn = screen
                             viewModel.openMessage(id)
                             currentScreen = Screen.DETAIL
                         },
@@ -256,11 +266,11 @@ fun GhostMailApp(
                         isLoading = isLoadingDetail,
                         onBack = {
                             viewModel.closeMessage()
-                            currentScreen = Screen.INBOX
+                            currentScreen = detailReturn
                         },
                         onDelete = { id ->
                             viewModel.deleteMessage(id)
-                            currentScreen = Screen.INBOX
+                            currentScreen = detailReturn
                         },
                         onToggleStar = { id ->
                             viewModel.toggleStar(id)
@@ -277,12 +287,18 @@ fun GhostMailApp(
                         onAbout = { currentScreen = Screen.ABOUT }
                     )
                 }
+                Screen.FAVORITES -> FavoriteMailsScreen(viewModel, { currentScreen = Screen.INBOX }, { key ->
+                    detailReturn = Screen.FAVORITES
+                    viewModel.openFavorite(key)
+                    currentScreen = Screen.DETAIL
+                })
                 Screen.ABOUT -> GhostAboutScreen { currentScreen = Screen.SETTINGS }
                 Screen.HISTORY -> {
                     HistoryScreen(
                         viewModel = viewModel,
                         onBack = { currentScreen = Screen.INBOX },
                         onSelectMessage = { id ->
+                            detailReturn = screen
                             viewModel.openMessage(id)
                             currentScreen = Screen.DETAIL
                         }

@@ -31,7 +31,7 @@ import com.jessedev.ghostmail.ui.theme.*
 import com.jessedev.ghostmail.ui.viewmodel.MailViewModel
 
 @Composable
-fun AdaptiveMailScreen(viewModel: MailViewModel, screen: Screen, navigate: (Screen) -> Unit, isTv: Boolean) {
+fun AdaptiveMailScreen(viewModel: MailViewModel, screen: Screen, navigate: (Screen) -> Unit, isTv: Boolean, detailReturn: Screen = Screen.INBOX) {
     val address by viewModel.activeAddress.collectAsStateWithLifecycle()
     val messages by viewModel.messages.collectAsStateWithLifecycle()
     val refreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
@@ -44,15 +44,15 @@ fun AdaptiveMailScreen(viewModel: MailViewModel, screen: Screen, navigate: (Scre
     LaunchedEffect(isTv) { if (isTv) initialFocus.requestFocus() }
     val inset = if (isTv) 28.dp else 16.dp
     fun open(id: String) { viewModel.openMessage(id); navigate(Screen.DETAIL) }
-    fun close() { viewModel.closeMessage(); navigate(Screen.INBOX) }
+    fun close() { viewModel.closeMessage(); navigate(detailReturn) }
     Row(Modifier.fillMaxSize().background(GhostBgVoid).safeDrawingPadding().padding(inset), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         Column(Modifier.width(if (isTv) 192.dp else 220.dp).fillMaxHeight().background(GhostBgSurface, RoundedCornerShape(20.dp)).padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Image(painterResource(R.drawable.ghost_mascot), "Ghost Mail", Modifier.size(if (isTv) 64.dp else 52.dp).align(Alignment.CenterHorizontally))
             Text("Ghost Mail", color = GhostTextPrimary, fontSize = if (isTv) 25.sp else 22.sp, fontWeight = FontWeight.Bold)
             Text(if (isTv) "TV edition" else "Your temporary inbox", color = GhostTextSecondary, fontSize = 13.sp)
             Spacer(Modifier.height(12.dp))
-            listOf(Screen.INBOX to "Inbox", Screen.HISTORY to "Email history", Screen.SETTINGS to "Settings").forEach { (target, title) ->
-                val selected = screen == target || (screen == Screen.DETAIL && target == Screen.INBOX) || (screen == Screen.ABOUT && target == Screen.SETTINGS)
+            listOf(Screen.INBOX to "Inbox", Screen.HISTORY to "Email history", Screen.FAVORITES to "Favorite Mails", Screen.SETTINGS to "Settings").forEach { (target, title) ->
+                val selected = screen == target || (screen == Screen.DETAIL && target == detailReturn) || (screen == Screen.ABOUT && target == Screen.SETTINGS)
                 Button(
                     onClick = { if (target != Screen.INBOX || screen == Screen.DETAIL) viewModel.closeMessage(); navigate(target) },
                     modifier = Modifier.fillMaxWidth().heightIn(min = if (isTv) 54.dp else 48.dp).then(if (target == Screen.INBOX) Modifier.focusRequester(initialFocus) else Modifier).ghostFocus(),
@@ -65,7 +65,7 @@ fun AdaptiveMailScreen(viewModel: MailViewModel, screen: Screen, navigate: (Scre
         }
         BoxWithConstraints(Modifier.weight(1f).fillMaxHeight()) {
             val showReader = !isTv && maxWidth >= 940.dp
-            val mailboxScreen = screen == Screen.INBOX || (screen == Screen.DETAIL && showReader)
+            val mailboxScreen = screen == Screen.INBOX || (screen == Screen.DETAIL && showReader && detailReturn == Screen.INBOX)
             AnimatedContent(targetState = if (mailboxScreen) Screen.INBOX else screen, transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(120)) }, label = "wideFade") { target ->
                 when (target) {
                     Screen.INBOX -> Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -105,6 +105,7 @@ fun AdaptiveMailScreen(viewModel: MailViewModel, screen: Screen, navigate: (Scre
                     Screen.DETAIL -> EmailDetailScreen(detail, loading, { close() }, { viewModel.deleteMessage(it); close() }, { viewModel.toggleStar(it) }, { viewModel.copyToClipboard(it, "Verification Code") })
                     Screen.HISTORY -> HistoryScreen(viewModel, { navigate(Screen.INBOX) }, { open(it) })
                     Screen.SETTINGS -> DiagnosticsScreen(viewModel, { navigate(Screen.INBOX) }, { navigate(Screen.ABOUT) })
+                    Screen.FAVORITES -> FavoriteMailsScreen(viewModel, { navigate(Screen.INBOX) }, { key -> viewModel.openFavorite(key); navigate(Screen.DETAIL) }, isTv)
                     Screen.ABOUT -> GhostAboutScreen { navigate(Screen.SETTINGS) }
                 }
             }

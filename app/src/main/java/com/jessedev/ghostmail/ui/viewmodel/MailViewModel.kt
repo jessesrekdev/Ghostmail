@@ -1,6 +1,11 @@
 package com.jessedev.ghostmail.ui.viewmodel
 
 import android.app.Application
+import com.jessedev.ghostmail.data.model.FavoriteMail
+import com.jessedev.ghostmail.data.model.FavoriteStore
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.stateIn
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -52,8 +57,25 @@ class MailViewModel(application: Application) : AndroidViewModel(application) {
     private val _searchQuery = MutableStateFlow("")
     val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
 
-    private val _starredIds = MutableStateFlow<Set<String>>(emptySet())
-    val starredIds: StateFlow<Set<String>> = _starredIds.asStateFlow()
+    private val favoriteStore = FavoriteStore(application)
+    private val _favorites = MutableStateFlow(favoriteStore.load())
+    val favorites: StateFlow<List<FavoriteMail>> = _favorites.asStateFlow()
+    val starredIds: StateFlow<Set<String>> = combine(_favorites, activeAddress) { saved, mailbox ->
+        saved.filter { it.detail.providerId == mailbox?.providerId && it.detail.recipient.equals(mailbox?.address, ignoreCase = true) }.map { it.detail.id }.toSet()
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())
+    private var openedFavoriteKey: String? = null
+
+    private fun saveFavorites(items: List<FavoriteMail>) {
+        _favorites.value = items
+        favoriteStore.save(items)
+    }
+
+    fun openFavorite(key: String) {
+        val saved = _favorites.value.firstOrNull { it.key == key } ?: return
+        openedFavoriteKey = key
+        _isLoadingDetail.value = false
+        _selectedDetail.value = saved.detail.copy(isStarred = true)
+    }
 
     private val _autoRefreshSeconds = MutableStateFlow(5)
     val autoRefreshSeconds: StateFlow<Int> = _autoRefreshSeconds.asStateFlow()
@@ -115,6 +137,7 @@ class MailViewModel(application: Application) : AndroidViewModel(application) {
 
     fun generateNewInbox(providerId: String? = null) {
         viewModelScope.launch {
+            openedFavoriteKey = null
             _selectedDetail.value = null
             _isAccountDialogVisible.value = false
 
@@ -172,11 +195,14 @@ class MailViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun openMessage(messageId: String) {
+        openedFavoriteKey = null
+        _selectedDetail.value = null
         viewModelScope.launch {
             _isLoadingDetail.value = true
             val result = manager.getMessageDetail(messageId)
             result.onSuccess {
-                _selectedDetail.value = it.copy(isStarred = _starredIds.value.contains(messageId))
+                val detail = it.copy(recipient = it.recipient.ifBlank { activeAddress.value?.address.orEmpty() })
+                _selectedDetail.value = detail.copy(isStarred = _favorites.value.any { saved -> saved.key == FavoriteMail.keyOf(detail) })
             }.onFailure {
                 _toastEvent.value = "Failed to load message: ${it.message}"
             }
@@ -185,16 +211,13 @@ class MailViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun toggleStar(messageId: String) {
-        val current = _starredIds.value.toMutableSet()
-        if (current.contains(messageId)) {
-            current.remove(messageId)
-        } else {
-            current.add(messageId)
-        }
-        _starredIds.value = current
-        _selectedDetail.value = _selectedDetail.value?.let {
-            if (it.id == messageId) it.copy(isStarred = current.contains(messageId)) else it
-        }
+        val detail = _selectedDetail.value?.takeIf { it.id == messageId } ?: return
+        val key = FavoriteMail.keyOf(detail)
+        val wasStarred = _favorites.value.any { it.key == key }
+        val updated = if (wasStarred) _favorites.value.filterNot { it.key == key }
+            else listOf(FavoriteMail(detail.copy(isStarred = true))) + _favorites.value
+        saveFavorites(updated)
+        _selectedDetail.value = detail.copy(isStarred = !wasStarred)
     }
 
     fun setSearchQuery(query: String) {
@@ -202,10 +225,19 @@ class MailViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun closeMessage() {
+        openedFavoriteKey = null
         _selectedDetail.value = null
     }
 
     fun deleteMessage(messageId: String) {
+        val selected = _selectedDetail.value
+        val key = selected?.let { FavoriteMail.keyOf(it) }
+        if (key != null) saveFavorites(_favorites.value.filterNot { it.key == key })
+        if (openedFavoriteKey != null && (selected?.providerId != activeAddress.value?.providerId || !selected?.recipient.equals(activeAddress.value?.address, ignoreCase = true))) {
+            closeMessage()
+            _toastEvent.value = "Saved email removed"
+            return
+        }
         viewModelScope.launch {
             val result = manager.deleteMessage(messageId)
             result.onSuccess {
