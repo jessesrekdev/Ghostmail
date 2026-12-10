@@ -206,8 +206,8 @@ fun EmailDetailScreen(
                     .padding(padding)
                     .verticalScroll(rememberScrollState())
                     .navigationBarsPadding()
-                    .padding(horizontal = 20.dp)
             ) {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
                 Spacer(modifier = Modifier.height(10.dp))
 
                 // Subject Headline inside SelectionContainer so user can select and copy it
@@ -327,23 +327,21 @@ fun EmailDetailScreen(
                     Spacer(modifier = Modifier.height(18.dp))
                 }
 
-                // Main Email Content Glass Card
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(22.dp))
-                        .background(GhostCardGradient)
-                        .border(1.dp, GhostBorderActive.copy(alpha = 0.5f), RoundedCornerShape(22.dp))
-                        .padding(20.dp)
-                ) {
-                    if (htmlContent != null) {
-                        FormattedEmailBody(htmlContent, onOpenLink = { pendingLink = it })
-                    } else {
+                }
+
+                // Render the original email directly, with no surrounding glass card.
+                if (htmlContent != null) {
+                    FormattedEmailBody(htmlContent, onOpenLink = { pendingLink = it })
+                } else {
+                    Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
                         SelectionContainer {
                             Text(bodyContent, fontSize = 14.5.sp, color = GhostTextPrimary, lineHeight = 22.sp)
                         }
                     }
+                }
 
+                // Attachments and supplemental links retain comfortable native spacing.
+                Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
                     if (detail.attachments.isNotEmpty()) {
                         Spacer(Modifier.height(18.dp))
                         Text("ATTACHMENTS", fontSize = 12.sp, color = GhostTextSecondary, fontWeight = FontWeight.Bold)

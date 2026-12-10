@@ -42,7 +42,7 @@ object EmailHtml {
         document.head().appendElement("style").appendText("")
         document.head().select("style").first()?.appendChild(org.jsoup.nodes.DataNode("""
             html { background:#fff; color:#222; }
-            body { margin:12px; font:15px/1.55 Arial,sans-serif; overflow-wrap:anywhere; }
+            body { margin:0; padding:0; font:15px/1.55 Arial,sans-serif; overflow-wrap:anywhere; }
             pre { white-space:pre-wrap; overflow-wrap:anywhere; font:inherit; }
             img { max-width:100% !important; height:auto; }
             table { max-width:100%; } a { color:#6541bd; }
@@ -52,6 +52,13 @@ object EmailHtml {
             val css = source.data().replace(Regex("(?i)</style"), "").take(100_000)
             document.head().appendElement("style").appendChild(org.jsoup.nodes.DataNode(css))
         }
+        // The app owns the outer viewport; keep the sender's internal formatting.
+        body.removeAttr("marginwidth").removeAttr("marginheight")
+        body.attr("style", body.attr("style") + ";margin:0!important;padding:0!important;min-width:0!important;max-width:100%!important;box-sizing:border-box!important;")
+        document.head().appendElement("style").appendChild(org.jsoup.nodes.DataNode("""
+            html, body { margin:0 !important; padding:0 !important; min-width:0 !important; max-width:100% !important; box-sizing:border-box !important; }
+            table { max-width:100% !important; }
+        """.trimIndent()))
         return document.outerHtml()
     }
 }
