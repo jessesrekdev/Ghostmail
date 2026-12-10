@@ -26,6 +26,7 @@ fun FormattedEmailBody(html: String, onOpenLink: (String) -> Unit) {
     val hasImages = remember(html) { EmailHtml.containsImages(html) }
     val rendered = remember(html, showImages) { EmailHtml.render(html, showImages) }
     val openLink by rememberUpdatedState(onOpenLink)
+    val remoteAllowed = remember { java.util.concurrent.atomic.AtomicBoolean(false) }
     Column(Modifier.fillMaxWidth()) {
         if (hasImages && !showImages) {
             Text("External images are hidden for privacy.", color = GhostTextSecondary)
@@ -62,7 +63,7 @@ fun FormattedEmailBody(html: String, onOpenLink: (String) -> Unit) {
                         override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
                             val scheme = request.url.scheme
                             if (scheme == "data" || scheme == "about") return null
-                            if (scheme == "https" && !request.isForMainFrame && !view.settings.blockNetworkLoads) return null
+                            if (scheme == "https" && !request.isForMainFrame && remoteAllowed.get()) return null
                             return WebResourceResponse("text/plain", "UTF-8", ByteArrayInputStream(ByteArray(0)))
                         }
                     }
@@ -71,6 +72,7 @@ fun FormattedEmailBody(html: String, onOpenLink: (String) -> Unit) {
             update = { view ->
                 if (view.tag != rendered) {
                     view.tag = rendered
+                    remoteAllowed.set(showImages)
                     view.settings.blockNetworkLoads = !showImages
                     view.loadDataWithBaseURL("https://ghostmail.invalid/", rendered, "text/html", "UTF-8", null)
                 }
