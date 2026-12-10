@@ -198,6 +198,9 @@ fun EmailDetailScreen(
             val htmlContent = remember(detail.textBody, detail.htmlBody) {
                 detail.htmlBody?.takeIf { it.isNotBlank() } ?: detail.textBody.takeIf(EmailHtml::looksLikeHtml)
             }
+            val emailLinks = remember(htmlContent, detail.extractedLinks) {
+                (htmlContent?.let(EmailHtml::links).orEmpty() + detail.extractedLinks).filter(EmailHtml::isWebLink).distinct()
+            }
             val bodyContent = detail.textBody.ifBlank { "No message content." }
 
             Column(
@@ -369,7 +372,7 @@ fun EmailDetailScreen(
                     }
 
                     // Links detected in email (if any)
-                    if (htmlContent == null && detail.extractedLinks.isNotEmpty()) {
+                    if (emailLinks.isNotEmpty()) {
                         Spacer(modifier = Modifier.height(20.dp))
                         Text(
                             text = "LINKS IN THIS EMAIL",
@@ -379,12 +382,12 @@ fun EmailDetailScreen(
                             letterSpacing = 1.sp
                         )
                         Spacer(modifier = Modifier.height(8.dp))
-                        detail.extractedLinks.take(3).forEach { link ->
+                        emailLinks.forEach { link ->
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clip(RoundedCornerShape(12.dp))
-                                    .background(GhostBgSurfaceVariant)
+                                    .background(Color(0xFF20283F))
                                     .border(1.dp, GhostBorder, RoundedCornerShape(12.dp))
                                     .ghostFocus().clickable {
                                         if (EmailHtml.isWebLink(link)) pendingLink = link
@@ -395,7 +398,7 @@ fun EmailDetailScreen(
                                 Text(
                                     text = link,
                                     fontSize = 12.sp,
-                                    color = GhostCyan,
+                                    color = GhostVioletLight,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.weight(1f)
@@ -404,7 +407,7 @@ fun EmailDetailScreen(
                                 Icon(
                                     imageVector = Icons.AutoMirrored.Filled.OpenInNew,
                                     contentDescription = "Open Link",
-                                    tint = GhostCyan,
+                                    tint = GhostVioletLight,
                                     modifier = Modifier.size(16.dp)
                                 )
                             }
