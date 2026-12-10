@@ -25,6 +25,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import android.content.res.Configuration
 import android.content.Intent
 import com.jessedev.ghostmail.ui.screens.AdaptiveMailScreen
+import com.jessedev.ghostmail.ui.screens.GhostAboutScreen
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -135,7 +136,8 @@ enum class Screen {
     INBOX,
     DETAIL,
     HISTORY,
-    SETTINGS
+    SETTINGS,
+    ABOUT
 }
 
 @Composable
@@ -174,6 +176,8 @@ fun GhostMailApp(
     BackHandler(enabled = currentScreen != Screen.INBOX || drawerState.isOpen) {
         if (drawerState.isOpen) {
             scope.launch { drawerState.close() }
+        } else if (currentScreen == Screen.ABOUT) {
+            currentScreen = Screen.SETTINGS
         } else if (currentScreen == Screen.DETAIL) {
             viewModel.closeMessage()
             currentScreen = Screen.INBOX
@@ -197,7 +201,7 @@ fun GhostMailApp(
                 GhostDrawerContent(
                     currentScreen = when (currentScreen) {
                         Screen.INBOX -> "INBOX"
-                        Screen.SETTINGS -> "SETTINGS"
+                        Screen.SETTINGS, Screen.ABOUT -> "SETTINGS"
                         Screen.HISTORY -> "HISTORY"
                         Screen.DETAIL -> "INBOX"
                     },
@@ -269,9 +273,11 @@ fun GhostMailApp(
                 Screen.SETTINGS -> {
                     DiagnosticsScreen(
                         viewModel = viewModel,
-                        onBack = { currentScreen = Screen.INBOX }
+                        onBack = { currentScreen = Screen.INBOX },
+                        onAbout = { currentScreen = Screen.ABOUT }
                     )
                 }
+                Screen.ABOUT -> GhostAboutScreen { currentScreen = Screen.SETTINGS }
                 Screen.HISTORY -> {
                     HistoryScreen(
                         viewModel = viewModel,

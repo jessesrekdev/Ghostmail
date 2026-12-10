@@ -18,6 +18,7 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.GhostMail"
         android:usesCleartextTraffic="true">
+        <activity android:name=".CopyOtpActivity" android:exported="false" android:excludeFromRecents="true" android:noHistory="true" android:taskAffinity="" android:theme="@style/Theme.GhostMail.CopyOtp" />
         <activity
             android:name=".MainActivity"
             android:exported="true"

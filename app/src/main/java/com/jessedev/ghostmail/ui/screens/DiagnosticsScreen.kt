@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -73,13 +74,13 @@ import com.jessedev.ghostmail.ui.viewmodel.MailViewModel
 @Composable
 fun DiagnosticsScreen(
     viewModel: MailViewModel,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onAbout: () -> Unit
 ) {
     val activeProvider by viewModel.activeProvider.collectAsState()
     val allProviders = viewModel.manager.providers
 
     var showProviderDialog by remember { mutableStateOf(false) }
-    var showAboutDialog by remember { mutableStateOf(false) }
     var notificationsEnabled by remember { mutableStateOf(true) }
     var vibrationEnabled by remember { mutableStateOf(true) }
 
@@ -404,7 +405,7 @@ fun DiagnosticsScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .ghostFocus().clickable { showAboutDialog = true }
+                        .ghostFocus().clickable { onAbout() }
                         .padding(16.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -523,10 +524,6 @@ fun DiagnosticsScreen(
         }
     }
 
-    // About App Dialog
-    if (showAboutDialog) {
-        GhostAboutDialog(onDismiss = { showAboutDialog = false })
-    }
 
     // Provider Selector Dialog
     if (showProviderDialog) {
@@ -677,51 +674,48 @@ private fun SettingsRow(
 }
 
 @Composable
-fun GhostAboutDialog(
-    onDismiss: () -> Unit
-) {
+fun GhostAboutScreen(onBack: () -> Unit) {
     val context = LocalContext.current
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = Color(0xFF140E2F),
-        shape = RoundedCornerShape(24.dp),
-        title = {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Image(
-                    painter = painterResource(id = R.drawable.ghost_mascot),
-                    contentDescription = null,
-                    modifier = Modifier.size(36.dp)
-                )
-                Spacer(modifier = Modifier.width(10.dp))
-                Text(
-                    text = "About GhostMail",
-                    color = Color.White,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 18.sp
-                )
+    val version = remember(context) {
+        runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull().orEmpty()
+    }
+    Scaffold(containerColor = GhostBgVoid, topBar = {
+        Row(Modifier.fillMaxWidth().statusBarsPadding().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onBack, modifier = Modifier.ghostFocus()) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back to Settings", tint = GhostTextPrimary)
             }
-        },
-        text = {
+            Spacer(Modifier.width(12.dp))
+            Text("About", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = GhostTextPrimary)
+        }
+    }) { padding ->
+        Box(Modifier.fillMaxSize().padding(padding), contentAlignment = Alignment.TopCenter) {
             Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+                Modifier.widthIn(max = 740.dp).fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(20.dp)
             ) {
+                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(GhostBgCard).border(1.dp, GhostBorder, RoundedCornerShape(24.dp)).padding(28.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Image(painterResource(R.mipmap.ic_launcher), "Ghost Mail", Modifier.size(88.dp).clip(RoundedCornerShape(22.dp)))
+                    Spacer(Modifier.height(14.dp))
+                    Text("Ghost Mail", fontSize = 28.sp, fontWeight = FontWeight.Bold, color = GhostTextPrimary)
+                    Text("Version $version", fontSize = 14.sp, color = GhostTextSecondary)
+                    Spacer(Modifier.height(6.dp))
+                    Text("Developed by JesseDev", fontSize = 15.sp, color = GhostVioletLight)
+                }
                 // What the app is about (No mention of how it was built!)
                 Column {
                     Text(
                         text = "WHAT GHOSTMAIL IS ABOUT",
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         color = Color(0xFF00D2FF),
                         letterSpacing = 1.sp
                     )
                     Spacer(modifier = Modifier.height(4.dp))
                     Text(
-                        text = "GhostMail provides fast, disposable, and zero-commitment temporary mailboxes. Designed to keep your personal email clean, private, and secure from spam, unwanted subscriptions, tracking, and data breaches. Use your temporary address anywhere verification codes or temporary sign-ups are needed.",
-                        fontSize = 13.sp,
+                        text = "Ghost Mail provides disposable temporary mailboxes to keep your personal inbox separate from temporary sign-ups and unwanted mail. Email delivery, retention and availability depend on the selected provider.",
+                        fontSize = 15.sp,
                         color = Color(0xFFDEDBF0),
-                        lineHeight = 18.sp
+                        lineHeight = 22.sp
                     )
                 }
 
@@ -731,7 +725,7 @@ fun GhostAboutDialog(
                 Column {
                     Text(
                         text = "EMAIL PROVIDERS WE USE",
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         color = Color(0xFF00D2FF),
                         letterSpacing = 1.sp
@@ -745,7 +739,7 @@ fun GhostAboutDialog(
                     ).forEach { provider ->
                         Text(
                             text = "• $provider",
-                            fontSize = 13.sp,
+                            fontSize = 15.sp,
                             color = Color.White
                         )
                     }
@@ -757,7 +751,7 @@ fun GhostAboutDialog(
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         text = "DEVELOPER & CHANNELS",
-                        fontSize = 11.sp,
+                        fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         color = Color(0xFF00D2FF),
                         letterSpacing = 1.sp
@@ -767,12 +761,12 @@ fun GhostAboutDialog(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             text = "Developer: ",
-                            fontSize = 13.sp,
+                            fontSize = 15.sp,
                             color = Color(0xFF9E97C2)
                         )
                         Text(
                             text = "JesseDev",
-                            fontSize = 13.sp,
+                            fontSize = 15.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color.White
                         )
@@ -800,14 +794,14 @@ fun GhostAboutDialog(
                         )
                         Text(
                             text = "@jesse-pro",
-                            fontSize = 13.sp,
+                            fontSize = 15.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color(0xFF00D2FF),
                             modifier = Modifier.weight(1f)
                         )
                         Text(
                             text = "Open",
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             color = Color(0xFFA56EFF)
                         )
                     }
@@ -840,28 +834,20 @@ fun GhostAboutDialog(
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = "@itss_jessi_pro (@jesse-pro)",
-                                fontSize = 13.sp,
+                                fontSize = 15.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = Color(0xFFFF4B4B)
                             )
                         }
                         Text(
                             text = "Open",
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             color = Color(0xFFA56EFF)
                         )
                     }
                 }
-            }
-        },
-        confirmButton = {
-            Button(
-                onClick = onDismiss,
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF8A3FFC)),
-                shape = RoundedCornerShape(12.dp)
-            ) {
-                Text("Close", color = Color.White)
+                Spacer(Modifier.height(12.dp))
             }
         }
-    )
+    }
 }

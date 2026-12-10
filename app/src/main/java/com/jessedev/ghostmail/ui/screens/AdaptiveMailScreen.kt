@@ -52,7 +52,7 @@ fun AdaptiveMailScreen(viewModel: MailViewModel, screen: Screen, navigate: (Scre
             Text(if (isTv) "TV edition" else "Your temporary inbox", color = GhostTextSecondary, fontSize = 13.sp)
             Spacer(Modifier.height(12.dp))
             listOf(Screen.INBOX to "Inbox", Screen.HISTORY to "Email history", Screen.SETTINGS to "Settings").forEach { (target, title) ->
-                val selected = screen == target || (screen == Screen.DETAIL && target == Screen.INBOX)
+                val selected = screen == target || (screen == Screen.DETAIL && target == Screen.INBOX) || (screen == Screen.ABOUT && target == Screen.SETTINGS)
                 Button(
                     onClick = { if (target != Screen.INBOX || screen == Screen.DETAIL) viewModel.closeMessage(); navigate(target) },
                     modifier = Modifier.fillMaxWidth().heightIn(min = if (isTv) 54.dp else 48.dp).then(if (target == Screen.INBOX) Modifier.focusRequester(initialFocus) else Modifier).ghostFocus(),
@@ -104,7 +104,8 @@ fun AdaptiveMailScreen(viewModel: MailViewModel, screen: Screen, navigate: (Scre
                     }
                     Screen.DETAIL -> EmailDetailScreen(detail, loading, { close() }, { viewModel.deleteMessage(it); close() }, { viewModel.toggleStar(it) }, { viewModel.copyToClipboard(it, "Verification Code") })
                     Screen.HISTORY -> HistoryScreen(viewModel, { navigate(Screen.INBOX) }, { open(it) })
-                    Screen.SETTINGS -> DiagnosticsScreen(viewModel, { navigate(Screen.INBOX) })
+                    Screen.SETTINGS -> DiagnosticsScreen(viewModel, { navigate(Screen.INBOX) }, { navigate(Screen.ABOUT) })
+                    Screen.ABOUT -> GhostAboutScreen { navigate(Screen.SETTINGS) }
                 }
             }
         }
