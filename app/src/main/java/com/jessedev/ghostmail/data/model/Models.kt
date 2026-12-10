@@ -34,7 +34,16 @@ data class EmailDetail(
     val isStarred: Boolean = false,
     val providerId: String,
     val extractedOtp: String? = null,
-    val extractedLinks: List<String> = emptyList()
+    val extractedLinks: List<String> = emptyList(),
+    val attachments: List<EmailAttachment> = emptyList()
+)
+
+data class EmailAttachment(
+    val id: String,
+    val filename: String,
+    val contentType: String,
+    val size: Long,
+    val downloadUrl: String
 )
 
 data class ProviderStatus(

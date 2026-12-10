@@ -33,7 +33,11 @@ class FavoriteStore(context: Context) {
                 textBody = o.getString("body"), htmlBody = o.optString("html").takeIf { it.isNotBlank() },
                 timestamp = o.getLong("time"), isStarred = true, providerId = o.getString("provider"),
                 extractedOtp = o.optString("otp").takeIf { it.isNotBlank() },
-                extractedLinks = (0 until links.length()).map { links.getString(it) }
+                extractedLinks = (0 until links.length()).map { links.getString(it) },
+                attachments = o.optJSONArray("attachments")?.let { a -> (0 until a.length()).mapNotNull { index ->
+                    val item = a.optJSONObject(index) ?: return@mapNotNull null
+                    EmailAttachment(item.optString("id"), item.optString("filename"), item.optString("contentType"), item.optLong("size", -1L), item.optString("downloadUrl"))
+                } }.orEmpty()
             ))
         }
     }.getOrDefault(emptyList())
@@ -44,7 +48,8 @@ class FavoriteStore(context: Context) {
             array.put(JSONObject().put("id", d.id).put("sender", d.sender)
                 .put("recipient", d.recipient).put("subject", d.subject).put("body", d.textBody)
                 .put("html", d.htmlBody.orEmpty()).put("time", d.timestamp).put("provider", d.providerId)
-                .put("otp", d.extractedOtp.orEmpty()).put("links", JSONArray(d.extractedLinks)))
+                .put("otp", d.extractedOtp.orEmpty()).put("links", JSONArray(d.extractedLinks))
+                .put("attachments", JSONArray().apply { d.attachments.forEach { a -> put(JSONObject().put("id", a.id).put("filename", a.filename).put("contentType", a.contentType).put("size", a.size).put("downloadUrl", a.downloadUrl)) } }))
         }
         runCatching {
             val out = file.startWrite()

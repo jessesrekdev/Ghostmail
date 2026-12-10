@@ -97,14 +97,14 @@ class GuerrillaMailProvider : EmailProvider {
         val otp = OtpExtractor.extract(subject, body)
         val links = OtpExtractor.extractLinks(body)
 
-        val isHtml = body.contains("<html", ignoreCase = true) || body.contains("<div", ignoreCase = true) || body.contains("<p>", ignoreCase = true)
+        val isHtml = com.jessedev.ghostmail.util.EmailHtml.looksLikeHtml(body)
 
         EmailDetail(
             id = messageId,
             sender = from,
             recipient = recipient,
             subject = subject,
-            textBody = if (isHtml) body.replace(Regex("<[^>]*>"), " ").trim() else body,
+            textBody = if (isHtml) org.jsoup.Jsoup.parse(body).wholeText().trim() else body,
             htmlBody = if (isHtml) body else null,
             timestamp = if (ts > 0) ts else System.currentTimeMillis(),
             providerId = id,

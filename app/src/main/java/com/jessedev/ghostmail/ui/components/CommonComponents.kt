@@ -458,7 +458,7 @@ fun GhostCategoryTabs(
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "Inbox ($inboxCount)",
+                    text = "Inbox",
                     fontSize = 15.sp,
                     fontWeight = if (isInbox) FontWeight.Bold else FontWeight.Medium,
                     color = if (isInbox) Color.White else GhostTextSecondary

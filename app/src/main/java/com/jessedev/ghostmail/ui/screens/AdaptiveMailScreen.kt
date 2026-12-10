@@ -97,12 +97,12 @@ fun AdaptiveMailScreen(viewModel: MailViewModel, screen: Screen, navigate: (Scre
                         }
                         if (showReader) {
                             Box(Modifier.weight(1.25f).fillMaxHeight().border(1.dp, GhostBorder, RoundedCornerShape(18.dp))) {
-                                if (screen == Screen.DETAIL) EmailDetailScreen(detail, loading, { close() }, { viewModel.deleteMessage(it); close() }, { viewModel.toggleStar(it) }, { viewModel.copyToClipboard(it, "Verification Code") })
+                                if (screen == Screen.DETAIL) EmailDetailScreen(detail, loading, { close() }, { viewModel.deleteMessage(it); close() }, { viewModel.toggleStar(it) }, { viewModel.copyToClipboard(it, "Verification Code") }, viewModel::saveAttachment)
                                 else Text("Select an email to read it here", Modifier.align(Alignment.Center), color = GhostTextSecondary, fontSize = 17.sp)
                             }
                         }
                     }
-                    Screen.DETAIL -> EmailDetailScreen(detail, loading, { close() }, { viewModel.deleteMessage(it); close() }, { viewModel.toggleStar(it) }, { viewModel.copyToClipboard(it, "Verification Code") })
+                    Screen.DETAIL -> EmailDetailScreen(detail, loading, { close() }, { viewModel.deleteMessage(it); close() }, { viewModel.toggleStar(it) }, { viewModel.copyToClipboard(it, "Verification Code") }, viewModel::saveAttachment)
                     Screen.HISTORY -> HistoryScreen(viewModel, { navigate(Screen.INBOX) }, { open(it) })
                     Screen.SETTINGS -> DiagnosticsScreen(viewModel, { navigate(Screen.INBOX) }, { navigate(Screen.ABOUT) })
                     Screen.FAVORITES -> FavoriteMailsScreen(viewModel, { navigate(Screen.INBOX) }, { key -> viewModel.openFavorite(key); navigate(Screen.DETAIL) }, isTv)

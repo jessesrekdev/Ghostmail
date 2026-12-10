@@ -274,6 +274,20 @@ class MailViewModel(application: Application) : AndroidViewModel(application) {
         _toastEvent.value = "Copied to clipboard"
     }
 
+    fun saveAttachment(detail: EmailDetail, attachment: com.jessedev.ghostmail.data.model.EmailAttachment, destination: android.net.Uri) {
+        val address = activeAddress.value
+        if (address == null || address.providerId != "mailtm" || detail.providerId != address.providerId ||
+            !detail.recipient.equals(address.address, ignoreCase = true) || attachment !in detail.attachments) {
+            _toastEvent.value = "This attachment is no longer available from your current mailbox"
+            return
+        }
+        viewModelScope.launch {
+            _toastEvent.value = "Saving attachment…"
+            val result = com.jessedev.ghostmail.util.AttachmentDownloader.save(getApplication<Application>(), address, attachment, destination)
+            _toastEvent.value = if (result.isSuccess) "Attachment saved" else "Attachment unavailable or too large"
+        }
+    }
+
     fun clearToast() {
         _toastEvent.value = null
     }

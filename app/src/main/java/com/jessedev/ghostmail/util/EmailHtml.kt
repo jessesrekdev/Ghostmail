@@ -1,0 +1,57 @@
+package com.jessedev.ghostmail.util
+
+import org.jsoup.Jsoup
+import org.jsoup.safety.Cleaner
+import org.jsoup.safety.Safelist
+
+/** Inert email HTML: preserve visual markup, never execute sender code. */
+object EmailHtml {
+    private val htmlTags = Regex("""(?i)<(?:!doctype\s+html|html|head|body|div|p|pre|span|table|tr|td|th|a|img|br|hr|h[1-6]|b|strong|i|em|ul|ol|li|blockquote|font|style)(?=[\s>/])""")
+    fun looksLikeHtml(text: String): Boolean = htmlTags.containsMatchIn(text)
+    fun isWebLink(url: String): Boolean = url.startsWith("https://", true) || url.startsWith("http://", true)
+    fun containsImages(html: String): Boolean = Jsoup.parse(html).select("img[src]").any { it.attr("src").startsWith("https://", true) }
+
+    fun render(html: String, showRemoteImages: Boolean): String {
+        val original = Jsoup.parse(html)
+        val safe = Safelist.relaxed()
+            .addTags("font", "center", "caption", "thead", "tbody", "tfoot", "colgroup", "col", "sup", "sub", "del", "s")
+            .addAttributes(":all", "style", "class", "id", "dir", "lang", "align", "bgcolor", "width", "height")
+            .addAttributes("font", "color", "face", "size")
+            .addAttributes("table", "cellspacing", "cellpadding", "border", "role")
+            .addAttributes("td", "valign", "colspan", "rowspan")
+            .addAttributes("img", "alt", "title")
+            .addProtocols("img", "src", "data")
+            .removeProtocols("img", "src", "http")
+            .removeProtocols("a", "href", "ftp")
+        val document = Cleaner(safe).clean(original)
+        val body = document.body()
+        for (name in listOf("style", "class", "dir", "bgcolor")) {
+            if (original.body().hasAttr(name)) body.attr(name, original.body().attr(name))
+        }
+        document.select("img[src]").forEach { image ->
+            val src = image.attr("src")
+            val raster = src.startsWith("data:image/png;base64,", true) || src.startsWith("data:image/jpeg;base64,", true) ||
+                src.startsWith("data:image/gif;base64,", true) || src.startsWith("data:image/webp;base64,", true)
+            if (!raster && (!showRemoteImages || !src.startsWith("https://", true))) image.removeAttr("src")
+        }
+        val policy = "default-src 'none'; script-src 'none'; style-src 'unsafe-inline'; img-src data:" +
+            (if (showRemoteImages) " https:" else "") + "; object-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'none'; connect-src 'none'; font-src 'none'; media-src 'none'"
+        document.head().prependElement("meta").attr("http-equiv", "Content-Security-Policy").attr("content", policy)
+        document.head().appendElement("meta").attr("name", "viewport").attr("content", "width=device-width, initial-scale=1")
+        document.head().appendElement("meta").attr("name", "referrer").attr("content", "no-referrer")
+        document.head().appendElement("style").appendText("")
+        document.head().select("style").first()?.appendChild(org.jsoup.nodes.DataNode("""
+            html { background:#fff; color:#222; }
+            body { margin:12px; font:15px/1.55 Arial,sans-serif; overflow-wrap:anywhere; }
+            pre { white-space:pre-wrap; overflow-wrap:anywhere; font:inherit; }
+            img { max-width:100% !important; height:auto; }
+            table { max-width:100%; } a { color:#6541bd; }
+        """.trimIndent()))
+        // Keep embedded sender styles. The policy blocks scripts, external styles/fonts and other active resources.
+        original.select("style").forEach { source ->
+            val css = source.data().replace(Regex("(?i)</style"), "").take(100_000)
+            document.head().appendElement("style").appendChild(org.jsoup.nodes.DataNode(css))
+        }
+        return document.outerHtml()
+    }
+}

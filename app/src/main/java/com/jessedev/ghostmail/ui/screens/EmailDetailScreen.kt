@@ -39,6 +39,19 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material.icons.filled.AttachFile
+import androidx.compose.material.icons.filled.FileDownload
+import com.jessedev.ghostmail.data.model.EmailAttachment
+import com.jessedev.ghostmail.ui.components.FormattedEmailBody
+import com.jessedev.ghostmail.util.EmailHtml
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -66,9 +79,22 @@ fun EmailDetailScreen(
     onBack: () -> Unit,
     onDelete: (String) -> Unit,
     onToggleStar: (String) -> Unit,
-    onCopyOtp: (String) -> Unit
+    onCopyOtp: (String) -> Unit,
+    onSaveAttachment: (EmailDetail, EmailAttachment, Uri) -> Unit = { _, _, _ -> }
 ) {
     val context = LocalContext.current
+    var pendingLink by remember { mutableStateOf<String?>(null) }
+    var pendingAttachment by remember { mutableStateOf<Pair<EmailDetail, EmailAttachment>?>(null) }
+    val saveLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { uri ->
+        val pending = pendingAttachment
+        pendingAttachment = null
+        if (uri != null && pending != null) onSaveAttachment(pending.first, pending.second, uri)
+    }
+    pendingLink?.let { url ->
+        AlertDialog(onDismissRequest = { pendingLink = null }, title = { Text("Open external link?") }, text = { Text(url) }, confirmButton = {
+            TextButton(onClick = { pendingLink = null; runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } }) { Text("Open") }
+        }, dismissButton = { TextButton(onClick = { pendingLink = null }) { Text("Cancel") } })
+    }
 
     Scaffold(
         containerColor = GhostBgVoid,
@@ -169,15 +195,10 @@ fun EmailDetailScreen(
                 SimpleDateFormat("MMM d, yyyy 'at' HH:mm", Locale.getDefault()).format(Date(detail.timestamp))
             }
 
-            val bodyContent = remember(detail.textBody, detail.htmlBody) {
-                if (detail.textBody.isNotBlank()) {
-                    detail.textBody
-                } else if (!detail.htmlBody.isNullOrBlank()) {
-                    android.text.Html.fromHtml(detail.htmlBody, android.text.Html.FROM_HTML_MODE_LEGACY).toString().trim()
-                } else {
-                    "No message content."
-                }
+            val htmlContent = remember(detail.textBody, detail.htmlBody) {
+                detail.htmlBody?.takeIf { it.isNotBlank() } ?: detail.textBody.takeIf(EmailHtml::looksLikeHtml)
             }
+            val bodyContent = detail.textBody.ifBlank { "No message content." }
 
             Column(
                 modifier = Modifier
@@ -315,18 +336,42 @@ fun EmailDetailScreen(
                         .border(1.dp, GhostBorderActive.copy(alpha = 0.5f), RoundedCornerShape(22.dp))
                         .padding(20.dp)
                 ) {
-                    // Full selectable body text container: user can hold to select text and copy
-                    SelectionContainer {
-                        Text(
-                            text = bodyContent,
-                            fontSize = 14.5.sp,
-                            color = GhostTextPrimary,
-                            lineHeight = 22.sp
-                        )
+                    if (htmlContent != null) {
+                        FormattedEmailBody(htmlContent, onOpenLink = { pendingLink = it })
+                    } else {
+                        SelectionContainer {
+                            Text(bodyContent, fontSize = 14.5.sp, color = GhostTextPrimary, lineHeight = 22.sp)
+                        }
+                    }
+
+                    if (detail.attachments.isNotEmpty()) {
+                        Spacer(Modifier.height(18.dp))
+                        Text("ATTACHMENTS", fontSize = 12.sp, color = GhostTextSecondary, fontWeight = FontWeight.Bold)
+                        detail.attachments.forEach { attachment ->
+                            Spacer(Modifier.height(8.dp))
+                            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(GhostBgSurfaceVariant)
+                                .ghostFocus().clickable {
+                                    pendingAttachment = detail to attachment
+                                    val filename = attachment.filename.substringAfterLast('/').substringAfterLast('\\').filterNot { it.isISOControl() }.take(160).ifBlank { "Attachment" }
+                                    runCatching { saveLauncher.launch(filename) }.onFailure {
+                                        pendingAttachment = null
+                                        android.widget.Toast.makeText(context, "File picker unavailable", android.widget.Toast.LENGTH_SHORT).show()
+                                    }
+                                }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Default.AttachFile, null, tint = GhostVioletLight)
+                                Spacer(Modifier.width(10.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(attachment.filename, color = GhostTextPrimary, fontSize = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                    Text(if (attachment.size >= 0) android.text.format.Formatter.formatShortFileSize(context, attachment.size) else attachment.contentType,
+                                        color = GhostTextSecondary, fontSize = 12.sp)
+                                }
+                                Icon(Icons.Default.FileDownload, "Save attachment", tint = GhostVioletLight)
+                            }
+                        }
                     }
 
                     // Links detected in email (if any)
-                    if (detail.extractedLinks.isNotEmpty()) {
+                    if (htmlContent == null && detail.extractedLinks.isNotEmpty()) {
                         Spacer(modifier = Modifier.height(20.dp))
                         Text(
                             text = "LINKS IN THIS EMAIL",
@@ -344,10 +389,7 @@ fun EmailDetailScreen(
                                     .background(GhostBgSurfaceVariant)
                                     .border(1.dp, GhostBorder, RoundedCornerShape(12.dp))
                                     .ghostFocus().clickable {
-                                        try {
-                                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(link))
-                                            context.startActivity(intent)
-                                        } catch (_: Exception) {}
+                                        if (EmailHtml.isWebLink(link)) pendingLink = link
                                     }
                                     .padding(horizontal = 14.dp, vertical = 10.dp),
                                 verticalAlignment = Alignment.CenterVertically

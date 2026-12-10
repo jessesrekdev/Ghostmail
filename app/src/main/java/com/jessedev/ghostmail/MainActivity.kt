@@ -277,7 +277,8 @@ fun GhostMailApp(
                         },
                         onCopyOtp = { code ->
                             viewModel.copyToClipboard(code, "Verification Code")
-                        }
+                        },
+                        onSaveAttachment = viewModel::saveAttachment
                     )
                 }
                 Screen.SETTINGS -> {

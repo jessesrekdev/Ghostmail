@@ -1,6 +1,7 @@
 package com.jessedev.ghostmail.data.provider
 
 import com.jessedev.ghostmail.data.model.EmailAddress
+import com.jessedev.ghostmail.data.model.EmailAttachment
 import com.jessedev.ghostmail.data.model.EmailDetail
 import com.jessedev.ghostmail.data.model.EmailMessage
 import com.jessedev.ghostmail.data.model.ProviderStatus
@@ -129,7 +130,7 @@ class MailTmProvider : EmailProvider {
 
         val htmlArray = json.optJSONArray("html")
         val html = if (htmlArray != null && htmlArray.length() > 0) {
-            htmlArray.getString(0)
+            (0 until htmlArray.length()).joinToString("\n") { htmlArray.optString(it) }
         } else if (json.has("html") && !json.isNull("html")) {
             json.getString("html")
         } else {
@@ -151,7 +152,15 @@ class MailTmProvider : EmailProvider {
             timestamp = ts,
             providerId = this@MailTmProvider.id,
             extractedOtp = otp,
-            extractedLinks = links
+            extractedLinks = links,
+            attachments = json.optJSONArray("attachments")?.let { array ->
+                (0 until array.length()).mapNotNull { index ->
+                    val item = array.optJSONObject(index) ?: return@mapNotNull null
+                    val url = item.optString("downloadUrl")
+                    if (url.isBlank()) return@mapNotNull null
+                    EmailAttachment(item.optString("id"), item.optString("filename", "Attachment").ifBlank { "Attachment" }, item.optString("contentType", "application/octet-stream"), item.optLong("size", -1L), url)
+                }
+            }.orEmpty()
         )
     }
 
