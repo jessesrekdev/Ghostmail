@@ -62,9 +62,10 @@ object EmailHtml {
         }
         // The app owns the outer viewport; keep the sender's internal formatting.
         body.removeAttr("marginwidth").removeAttr("marginheight")
-        body.attr("style", body.attr("style") + ";margin:0!important;padding:0!important;min-width:0!important;max-width:100%!important;box-sizing:border-box!important;")
+        body.attr("style", body.attr("style") + ";margin:0!important;padding:14px!important;min-width:0!important;max-width:100%!important;box-sizing:border-box!important;")
         document.head().appendElement("style").appendChild(org.jsoup.nodes.DataNode("""
             html, body { margin:0 !important; padding:0 !important; min-width:0 !important; max-width:100% !important; box-sizing:border-box !important; }
+            body { padding:14px !important; }
             table { max-width:100% !important; }
         """.trimIndent()))
         return document.outerHtml()
