@@ -13,7 +13,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.viewinterop.AndroidView
 import com.jessedev.ghostmail.ui.theme.GhostTextSecondary
 import com.jessedev.ghostmail.util.EmailHtml
@@ -26,7 +27,6 @@ fun FormattedEmailBody(html: String, onOpenLink: (String) -> Unit) {
     val rendered = remember(html, showImages) { EmailHtml.render(html, showImages) }
     val openLink by rememberUpdatedState(onOpenLink)
     val remoteAllowed = remember { java.util.concurrent.atomic.AtomicBoolean(false) }
-    val edgeMargin = with(LocalDensity.current) { 1.toDp() }
     Column(Modifier.fillMaxWidth()) {
         if (hasImages && !showImages) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
@@ -36,11 +36,11 @@ fun FormattedEmailBody(html: String, onOpenLink: (String) -> Unit) {
             }
         }
         AndroidView(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = edgeMargin).heightIn(min = 160.dp, max = 1400.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).clip(RoundedCornerShape(16.dp)).heightIn(min = 160.dp, max = 1400.dp),
             factory = { context ->
                 WebView(context).apply {
                     layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-                    setBackgroundColor(Color.WHITE)
+                    setBackgroundColor(Color.rgb(20, 15, 46))
                     settings.javaScriptEnabled = false
                     settings.allowFileAccess = false
                     settings.allowContentAccess = false
