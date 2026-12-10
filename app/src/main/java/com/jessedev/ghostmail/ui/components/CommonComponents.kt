@@ -497,7 +497,7 @@ fun GhostCategoryTabs(
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = if (expiredCount > 0) "Expired ($expiredCount)" else "Expired",
+                    text = "Expired",
                     fontSize = 15.sp,
                     fontWeight = if (isExpired) FontWeight.Bold else FontWeight.Medium,
                     color = if (isExpired) Color.White else GhostTextMuted

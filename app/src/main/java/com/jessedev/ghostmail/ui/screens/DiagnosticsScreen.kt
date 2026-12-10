@@ -772,82 +772,42 @@ fun GhostAboutScreen(onBack: () -> Unit) {
                         )
                     }
 
-                    // Telegram Channel
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(Color(0xFF1E1540))
-                            .ghostFocus().clickable {
-                                try {
-                                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/jesse_pro"))
-                                    context.startActivity(intent)
-                                } catch (_: Exception) {}
-                            }
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "Telegram: ",
-                            fontSize = 12.sp,
-                            color = Color(0xFF9E97C2)
-                        )
-                        Text(
-                            text = "@jesse-pro",
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color(0xFF00D2FF),
-                            modifier = Modifier.weight(1f)
-                        )
-                        Text(
-                            text = "Open",
-                            fontSize = 12.sp,
-                            color = Color(0xFFA56EFF)
-                        )
-                    }
-
-                    // YouTube Channel
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(Color(0xFF1E1540))
-                            .ghostFocus().clickable {
-                                try {
-                                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://youtube.com/@itss_jessi_pro"))
-                                    context.startActivity(intent)
-                                } catch (_: Exception) {
-                                    try {
-                                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://youtube.com/@jesse-pro"))
-                                        context.startActivity(intent)
-                                    } catch (_: Exception) {}
-                                }
-                            }
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "YouTube: ",
-                            fontSize = 12.sp,
-                            color = Color(0xFF9E97C2)
-                        )
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "@itss_jessi_pro (@jesse-pro)",
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Color(0xFFFF4B4B)
-                            )
+                    AboutChannelRow(
+                        title = "Telegram Channel",
+                        iconRes = R.drawable.ic_brand_telegram,
+                        onClick = {
+                            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/jesse_pro"))) }
                         }
-                        Text(
-                            text = "Open",
-                            fontSize = 12.sp,
-                            color = Color(0xFFA56EFF)
-                        )
-                    }
+                    )
+                    AboutChannelRow(
+                        title = "YouTube Channel",
+                        iconRes = R.drawable.ic_brand_youtube,
+                        onClick = {
+                            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://youtube.com/@itss_jessi_pro"))) }
+                        }
+                    )
                 }
                 Spacer(Modifier.height(12.dp))
             }
         }
+    }
+}
+
+@Composable
+private fun AboutChannelRow(title: String, iconRes: Int, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .background(GhostBgCard)
+            .border(1.dp, GhostBorder, RoundedCornerShape(16.dp))
+            .ghostFocus().clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 15.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Image(painterResource(iconRes), contentDescription = null, modifier = Modifier.size(38.dp))
+        Spacer(Modifier.width(14.dp))
+        Text(title, modifier = Modifier.weight(1f), color = GhostTextPrimary, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = GhostTextMuted, modifier = Modifier.size(22.dp))
     }
 }
