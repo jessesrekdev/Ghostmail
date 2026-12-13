@@ -4,16 +4,22 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+// The Play Console's original version-code-1 AAB used the AI Studio package.
+// Keep the existing development package by default and build updates for
+// the original Play listing with -PghostmailPlayConsole=true.
+val ghostmailPlayConsole = providers.gradleProperty("ghostmailPlayConsole")
+    .map { it.toBoolean() }.getOrElse(false)
+
 android {
     namespace = "com.jessedev.ghostmail"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.jessedev.ghostmail"
+        applicationId = if (ghostmailPlayConsole) "com.aistudio.ghostmail.kxmpzq" else "com.jessedev.ghostmail"
         minSdk = 26
-        targetSdk = 35
-        versionCode = 10
-        versionName = "1.0.9"
+        targetSdk = 36
+        versionCode = 11
+        versionName = "1.0.10"
 
         vectorDrawables.useSupportLibrary = true
     }
