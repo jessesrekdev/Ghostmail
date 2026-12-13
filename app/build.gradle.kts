@@ -9,7 +9,7 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.jessedev.ghostmail"
+        applicationId = "com.aistudio.ghostmail.kxmpzq"
         minSdk = 26
         targetSdk = 36
         versionCode = 11
